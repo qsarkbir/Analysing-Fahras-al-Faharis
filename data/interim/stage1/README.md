@@ -20,6 +20,8 @@
 | `date_expression_counts.csv` | 22 | Frequency of date expressions |
 | `item_id_changes.csv` | 1,233 | v0.1 ID → v0.2 ID |
 | `items_v0.1.csv` | 1,225 | Frozen copy of the v0.1 table, needed for the line above |
+| `review_questions.csv` | 90 | What the researcher is asked to check, with printed page, question and AI decision |
+| `editor_notes_check.csv` | 190 | Reference targets against the item numbers in the editor's footnotes |
 | `stage1_summary.json` | — | All counts of the last run |
 
 Decisions are read from `data/interim/corrections/` (`stage1_boundaries.csv`, 63 rows; `reference_targets.csv`, 190 rows). To overrule one, edit the row there, note it in `human_check`, and run the build again.
@@ -54,7 +56,20 @@ Decisions are read from `data/interim/corrections/` (`stage1_boundaries.csv`, 63
 
 How the targets were found: a search agent (Haiku) looked for all 190 without seeing any earlier result. Its answers were compared with the v0.1 script (where that had an answer that had not been found wrong) or with an earlier reading by the supervisor (Opus). They agreed on 163. The supervisor decided the other 27 on the text; the reasons are in `note_ja`.
 
-**These are AI decisions, not a human-verified standard.** The supervisor re-read a random sample of 30 of the undisputed ones and found no error.
+**These are AI decisions, not yet checked by the researcher.** The supervisor re-read a random sample of 30 of the undisputed ones and found no error.
+
+**Check against the editor's footnotes** (`editor_notes_check.csv`). The raw file keeps the footnote marks but not the footnotes. The copy of the same edition on turath.io (book 1037) has them, and the editor, Iḥsān ʿAbbās, gives the item number for most references. This is a human source independent of the decisions above, consulted only after they had been made.
+
+| Result | n |
+|---|---|
+| The note names our target or targets | 163 |
+| The note's number differs, but the name, title or page it goes with fits our target (off by one, or a digit wrong) | 17 |
+| The note names something else (R0009, R0107, R0120) | 3 |
+| The note names only one of our two candidates (R0062) | 1 |
+| The note covers only part of the reference (R0173) | 1 |
+| No note | 5 |
+
+Whether the 17 are slips in the notes is our reading; the researcher is asked to confirm it.
 
 Measured against the final decisions, name matching by script alone got 89 of 190 completely right, 3 partly right, 7 wrong, and gave no single answer for 91.
 
@@ -77,6 +92,6 @@ v0.1 missed years followed by a full stop and counted نيف inside other words 
 
 ## Open
 
-1. Page markers are read as closing their page. Internal evidence supports this (first and last marker; the reference to «ص79» on line 18439), but it has not been compared with the printed edition.
-2. Whether the printed item numbers are the editor's is unknown (codebook §13).
+1. Page markers are read as closing their page. On 179 pages compared with the turath.io copy, which names each page, 178 begin and end with the same words (the other differs in its last words). The printed edition itself has not been compared yet.
+2. Whether the printed item numbers are the editor's is not proven (codebook §13). It is likely: the author refers by letter («انظر حرف …»), only the footnotes refer by number, and several of those are off by one, as if the numbering had shifted while the notes were being written. Pages 1:43–46, just before the text, are missing from the turath.io copy and may hold an editor's preface.
 3. `name_form_type` and `target_person_id` in `references.csv` are left for Stage 2.

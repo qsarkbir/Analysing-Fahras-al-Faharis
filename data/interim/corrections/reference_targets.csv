@@ -100,7 +100,7 @@ ref_line_no,target_line_nos,status,basis,note_ja,decided_by,searched_by,decided_
 11500,14294;6797,multiple,Opus and Haiku agree,,claude-opus-5-6,claude-haiku-5-5,2026-12-23,
 11544,8080,resolved,Opus and Haiku agree,,claude-opus-5-6,claude-haiku-5-5,2026-12-23,
 11739,20607,resolved,Opus and Haiku agree,,claude-opus-5-6,claude-haiku-5-5,2026-12-23,
-12056,23818,resolved,"disagreement, decided by Opus on the text",ابن يس の書は本文では『المواهب القدوسية』。『المواهب السنية』の名はほかに現れない。人名の一致による判断,claude-opus-5-6,claude-haiku-5-5,2026-12-23,
+12056,23818,resolved,"disagreement, decided by Opus on the text",ابن يس の書は本文では『المواهب القدوسية』。同じ書名は次の項目（書物209『المواهب السنية في مسلسلات إمام الحنفية』、12058行）にあるが、著者は جار الله ابن فهد で ابن ياسين ではない。人名の一致による判断で、確信は低い,claude-opus-5-6,claude-haiku-5-5,2026-12-23,
 12225,20607;11741,multiple,"disagreement, decided by Opus on the text",挙げられた三つのうち حاطب（6743行）と المنتقى（11739行）は参照で、どちらも السيوطي の項目に至る,claude-opus-5-6,claude-haiku-5-5,2026-12-23,
 12241,7245,resolved,Opus and Haiku agree,,claude-opus-5-6,claude-haiku-5-5,2026-12-23,
 12245,5869,resolved,Opus and Haiku agree,,claude-opus-5-6,claude-haiku-5-5,2026-12-23,
