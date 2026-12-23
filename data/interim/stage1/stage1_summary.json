@@ -1,39 +1,79 @@
 {
-  "codebook_version": "0.1",
+  "codebook_version": "0.2",
   "raw_file": "1382Kattani.FahrasFaharis.Shamela0001037-ara1.completed.mARkdown",
   "raw_sha256": "f1ead509612b7512714ade5d39277d9a30a46e0c60c7732a102dca960729bfd4",
-  "items": 1225,
+  "items": 1233,
   "items_by_kind_series_section": {
     "hafiz_list|none|introduction": 5,
     "entry|book|introduction": 15,
-    "entry|person|dictionary": 655,
-    "entry|book|dictionary": 550
+    "entry|person|dictionary": 662,
+    "entry|book|dictionary": 551
   },
-  "items_boundary_corrected": 30,
-  "references": 176,
+  "items_boundary_corrected": 68,
+  "references": 190,
   "references_by_status": {
-    "resolved": 92,
-    "unresolved": 64,
-    "ambiguous": 20
+    "resolved": 169,
+    "multiple": 20,
+    "ambiguous": 1
   },
+  "reference_target_decisions": 190,
+  "reference_auto_vs_decided": {
+    "decided": 190,
+    "equal": 89,
+    "wrong": 7,
+    "partial": 3,
+    "missing": 91
+  },
+  "teachers": 168,
+  "text_blocks": 34,
+  "boundary_decisions_applied": 63,
   "boundary_issues_by_type": {
-    "possible_untagged_item": 4,
-    "split_midline": 16,
-    "possible_untagged_heading": 5,
-    "unassigned_text": 10,
-    "reference_with_content": 1,
+    "untagged_reference": 19,
+    "split_midline": 15,
+    "untagged_item": 9,
+    "reference_confirmed": 2,
     "false_heading_year": 3,
+    "reference_continuation": 2,
+    "split_rule_disagrees": 8,
+    "false_reference": 5,
     "mis_tagged_continuation": 12,
+    "section_text": 6,
+    "not_a_heading": 2,
     "tag_variant": 1
   },
   "numbering_issues_by_type": {
-    "person|gap_before": 7,
+    "person|misprint": 1,
     "person|summary": 1,
-    "book|duplicate": 2,
+    "book|duplicate": 1,
     "book|misprint": 1,
     "book|summary": 1
   },
   "dictionary_start_line": 1417,
   "khatima_start_line": 23943,
-  "word_count_total": 237384
+  "word_count_total": 240301,
+  "accounting": {
+    "body_words_excluding_section_headings": 253049,
+    "section_heading_words_counted_separately": 147,
+    "item_words": 240301,
+    "reference_words": 2131,
+    "text_block_words": 10617,
+    "text_blocks_by_kind": {
+      "preface": 1,
+      "teacher_list": 19,
+      "muqaddima": 5,
+      "section_text": 8,
+      "khatima": 1
+    },
+    "text_block_words_by_kind": {
+      "preface": 2139,
+      "teacher_list": 1052,
+      "muqaddima": 3685,
+      "section_text": 2889,
+      "khatima": 852
+    },
+    "dictionary_text_outside_items": {
+      "blocks": 6,
+      "words": 337
+    }
+  }
 }
