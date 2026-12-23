@@ -1,7 +1,7 @@
 # Codebook: *Fahras al-fahāris* Fahrasa Distribution Project
 
-- **Version:** 0.1 (draft)
-- **Date:** 2026-10-11
+- **Version:** 0.2 (draft)
+- **Date:** 2026-12-23 (v0.1: 2026-10-11)
 - **Status:** Draft for review. Items marked **[proposed]** await confirmation; see §13 Open issues.
 - **Location in repository:** `docs/codebook.md`
 
@@ -18,7 +18,7 @@ This codebook defines the units, identifiers, variables, controlled vocabularies
 - Transliteration follows **IJMES** and is kept in fields ending in `_translit`.
 - Years are **AH (hijrī)** unless a field name says `_ce`. CE values are always derived, never entered by hand.
 
-**Change control.** Every change to definitions, codes, or rules is recorded in §12 Decision log with a date. Datasets record the codebook version they were built against.
+**Change control.** Every change to definitions, codes, or rules is recorded in §12 Decision log with a date. Datasets record the codebook version they were built against. Since v0.2 the log also says who decided: the researcher or an AI model working under human-on-the-loop supervision. AI decisions stand until the researcher overrides them at the end-of-stage check.
 
 ---
 
@@ -68,8 +68,10 @@ The dataset is a record of transmitted works **as collected and presented from a
 |---|---|---|
 | **Item** | A descriptive unit carrying its own heading in the printed edition (numbered headings in the person series or the book series), plus the ḥāfiẓ lists. | `I0001` |
 | **Transmission object** | Anything al-Kattānī presents as transmitted or transmittable: a standalone work, a part of a work, or the whole of a person's transmitted corpus (*marwiyyāt*). **Works** are the subset with `object_type = standalone_work`. | `O0001` |
-| **Person** | Any compiler, subject, or heading person of an item or object. Persons appearing only inside transmission routes are out of scope for v0.1 (see §8.4). | `P0001` |
-| **Reference** | A heading-only cross-reference (`### $$$` with *unẓur*), e.g. «أحمد بن علي ابن حجر: هو الحافظ (انظر حرف الحاء)». Not an item. | `R0001` |
+| **Person** | Any compiler, subject, or heading person of an item or object. Persons appearing only inside transmission routes are included since v0.2 (D13a, §8.2). | `P0001` |
+| **Reference** | A cross-reference without a printed number (mostly `### $$$` with *unẓur*, some untagged), e.g. «أحمد بن علي ابن حجر: هو الحافظ (انظر حرف الحاء)». Not an item. | `R0001` |
+| **Text block** | Body text that belongs to no item and no reference: preface, teacher list, *muqaddimāt*, introductory and closing remarks of a part, *khātima*. | `X0001` |
+| **Teacher-list entry** | One entry in al-Kattānī's list of his own teachers («تسمية بعض من رويت عنه»). | `K001` |
 
 ```
 Item ──describes / mentions──▶ Transmission object (0..n) ──agent (role)──▶ Person
@@ -116,13 +118,24 @@ docs/
 
 Manual corrections are never typed into processed tables. They are recorded in `data/interim/corrections/*.csv` (target table, ID, field, old value, new value, reason, date, coder) and applied by script.
 
+Stage 1 uses two such files. Both are keyed by the **line number of the raw file**, which never changes, and not by IDs:
+
+| File | One row per | Key columns |
+|---|---|---|
+| `stage1_boundaries.csv` | boundary decision | `line_no`, `anchor_ar` (exact text at which the decision takes effect), `action` (`continuation`, `item`, `reference`, `reference_continuation`, `section_text`, `not_heading`), `reason_ja`, `decided_by`, `human_check` |
+| `reference_targets.csv` | reference | `ref_line_no`, `target_line_nos` (`;`-separated), `status`, `basis`, `note_ja`, `decided_by`, `searched_by`, `human_check` |
+
+`human_check` is empty until the researcher has checked the row. The script fails if an anchor is not found exactly once or a decision is not used.
+
 ### 4.1 Processed tables (overview)
 
 | Table | Grain (one row per…) | Section |
 |---|---|---|
 | `items.csv` | item | §6.1 |
 | `item_segments.csv` | internal segment of an item | §5.3 |
-| `references.csv` | cross-reference heading | §6.2 |
+| `references.csv` | cross-reference | §6.2 |
+| `text_blocks.csv` | block of text outside items and references | §6.4 |
+| `teachers.csv` | entry of the teacher list | §6.5 |
 | `objects.csv` | transmission object | §7.1 |
 | `item_object.csv` | item–object link | §7.2 |
 | `object_genre_terms.csv` | genre term occurrence | §7.3 |
@@ -131,6 +144,7 @@ Manual corrections are never typed into processed tables. They are recorded in `
 | `object_kattani_access.csv` | al-Kattānī's access statement | §8.1 |
 | `routes.csv` | transmission route | §8.2 |
 | `route_modes.csv` | mode term on a route | §8.2 |
+| `route_links.csv` | teacher–student link on a route | §8.2 |
 | `item_sources.csv` | source cited by al-Kattānī | §8.3 |
 | `assessments.csv` | evaluative statement | §8.5 |
 | `persons.csv` | person | §7.6 |
@@ -151,22 +165,25 @@ Manual corrections are never typed into processed tables. They are recorded in `
 
 ### 5.1 Heading types in the raw text
 
-| Tag | Meaning | Count (observed) | Treatment |
+| Tag | Meaning | Count (v0.2) | Treatment |
 |---|---|---|---|
-| `### $` | Person series, numbered 1–662 («من اسمه أحمد» … «الكنى») | — | Item, `printed_series = person` |
-| `### $DIC_BIB$` | Book series, numbered 1–563, continuous through the whole text (includes the introduction) | — | Item, `printed_series = book` |
-| `### $$$` | Cross-reference heading (with *unẓur*) | 208 | Reference (§6.2) |
-| `### $$$` without «انظر» | Probable mis-tag | 18 | Boundary issue; review |
+| `### $` | Person series, numbered 1–662 («من اسمه أحمد» … «الكنى» …) | 655 tagged (one of them `### $$`) + 7 untagged | Item, `printed_series = person` |
+| `### $DIC_BIB$` | Book series, numbered 1–563, continuous through the whole text (includes the introduction) | 565 tagged + 1 untagged | Item, `printed_series = book` |
+| `### $$$` | Cross-reference | 175 lines (15 further references carry no tag or a misplaced one) | Reference (§6.2) |
+| `### $$$` that is not a reference | Tag on the first line of a numbered entry (12), or misplaced inside running text (21) | 33 lines | Continuation (§5.2) |
 | `### $$$$` | Ḥāfiẓ lists by century | 5 | Item, `item_kind = hafiz_list` |
-
-Total numbered headings: 1,222.
 
 ### 5.2 Item boundaries (Stage 1)
 
-1. An item begins at a numbered heading and ends immediately before the next heading of any type, except as provided in rules 2–3.
-2. A `### $$$` immediately following a numbered heading **without** «انظر» (12 known cases, e.g. person #283 al-Kūrānī) is treated as continuation text of the preceding item. Record it in `boundary_issues.csv` with `issue = mis_tagged_continuation`.
-3. A `$$$` tag inserted mid-line that splits an item (e.g. the al-Suyūṭī item) is likewise treated as continuation. Record it with `issue = split_midline`.
-4. All boundary decisions other than rule 1 are listed in `boundary_issues.csv` and set `boundary_status = corrected` on the item.
+1. An item begins at a numbered heading and ends immediately before the next heading of any type, except as provided below. Boundaries are **characters, not lines**: seven entries of the person series begin in the middle of a line, after a verse (e.g. #65 al-Bājī).
+2. A `### $$$` immediately after an **empty** numbered heading (12 cases, e.g. person #283 al-Kūrānī) is the first line of that item, whether or not it contains «انظر». `issue = mis_tagged_continuation`.
+3. A `### $$$` inserted into running text is continuation. `issue = split_midline`, or `false_reference` where the script had taken it for a reference (e.g. al-Suyūṭī, person #575). A strong sign is that the line before ends with a page marker and the sentence is unfinished; the script reports every line where this sign and the final decision disagree (`split_rule_disagrees`).
+4. A "numbered heading" whose preceding line ends in «سنة» or «عام» is a year broken across a page. `issue = false_heading_year` (3 cases: «733», «253», «392»).
+5. A paragraph «NAME: … (انظر / سبق / تقدم / سيأتي …)» without number and without entry text of its own is a reference, even if untagged.
+6. Remarks that introduce or close a whole part (e.g. on the meaning of *muʿjam* and *mashyakha*) belong to no item. They go to `text_blocks.csv` as `section_text`.
+7. A printed number with a suffix («233 ب», «299 ب») is an item of its own.
+8. All decisions other than rule 1 are in `stage1_boundaries.csv` or follow from rules 2–4, are listed in `boundary_issues.csv`, and set `boundary_status = corrected` on the items they change.
+9. **Accounting.** Every word of the body belongs to exactly one item, reference or text block. The script checks this on each run and fails otherwise.
 
 ### 5.3 Internal segments (`item_segments.csv`)
 
@@ -202,14 +219,15 @@ Cue expressions for `route` (non-exhaustive, for rules and prompts): أرويه�
 
 | Field | Type | Values / notes |
 |---|---|---|
-| `item_id` | string | `I0001`… in document order; frozen after Stage 1. Items added later get new IDs appended at the end (P7). |
+| `item_id` | string | `I0001`… in document order; frozen after the researcher's check of Stage 1. Items added later get new IDs appended at the end (P7). IDs of v0.1 are mapped in `data/interim/stage1/item_id_changes.csv`. |
 | `item_kind` | code | `entry`, `hafiz_list` |
-| `section` | code | `introduction`, `dictionary`, `other` **[proposed; confirm in Stage 1]** |
+| `section` | code | `introduction`, `dictionary`. Finer divisions of the text outside the items are given by `block_kind` (§6.4). |
 | `heading_group_ar` | string | The running sub-section heading, e.g. «من اسمه أحمد», «الكنى» |
 | `printed_series` | code | `person`, `book`, `none` |
-| `printed_number_raw` | int | As in the digital text |
+| `printed_number_raw` | string | As in the digital text (one case is not a number: «8.» for 80) |
 | `printed_number_corrected` | int, nullable | Filled only when corrected |
-| `number_issue` | code | `none`, `duplicate`, `misprint`, `gap_before`, `other`. Known cases: book 15 / 233 / 392 duplicated; person 253 duplicated; person 140 misprinted as 733; person 65, 80, 184, … missing. |
+| `number_suffix` | string | «ب» in 233ب and 299ب; otherwise empty |
+| `number_issue` | code | `none`, `duplicate`, `misprint`, `gap_before`, `other`. Known cases: book #15 occurs twice (*arbaʿūn* and dictionary); book #538 is misprinted 598; person #80 is written «8.». Both series are otherwise complete. |
 | `heading_ar` | string | Heading text as written |
 | `heading_translit` | string | |
 | `vol_start`, `page_start`, `vol_end`, `page_end` | int | From `PageV..P...` markers (ʿAbbās edition) |
@@ -217,6 +235,7 @@ Cue expressions for `route` (non-exhaustive, for rules and prompts): أرويه�
 | `word_count_total` | int | §5.4 |
 | `word_count_bio`, `word_count_assessment`, `word_count_route`, `word_count_other` | int | Sums over segments |
 | `boundary_status` | code | `auto`, `verified`, `corrected` |
+| `line_start`, `line_end` | int | 1-based lines of the raw file, for reading along |
 | `notes` | string | |
 
 The book-series entries in the introduction (*awāʾil* works, book 1–12; *arbaʿūn* works, book 13–15) are ordinary items with `section = introduction`. Whether to include them in an analysis is a filter (P1).
@@ -231,9 +250,14 @@ The book-series entries in the introduction (*awāʾil* works, book 1–12; *arb
 | `after_item_id` | string | The item immediately preceding the reference |
 | `vol`, `page`, `char_start`, `char_end` | | |
 | `target_hint_ar` | string | e.g. «انظر حرف الحاء» |
-| `target_item_id` | string, nullable | Resolved target |
+| `target_item_id` | string, nullable | Target item(s), `;`-separated. A target that is itself a reference is followed to the item it leads to. |
+| `target_method` | code | `decision` (`reference_targets.csv`), `auto` |
+| `auto_target_item_id` | string, nullable | What the script's name matching alone would give; kept for comparison |
+| `ref_kind` | code | `reference`, `reference_with_content` (contains a transmission cue such as «نرويها») |
 | `target_person_id` | string, nullable | Resolved person |
-| `resolution_status` | code | `resolved`, `ambiguous`, `unresolved` |
+| `resolution_status` | code | `resolved`, `multiple` (the text names several places), `ambiguous` (several candidates, the text does not decide), `no_item`, `unresolved` |
+| `resolution_note` | string | Reason, where the match is not obvious (Japanese) |
+| `line_no` | int | Line in the raw file |
 | `name_form_type` | code | Form under which the reference is filed: `ism`, `kunya`, `laqab`, `shuhra`, `nisba`, `other` |
 
 Uses: alias lists for entity resolution; data on al-Kattānī's filing choices; detection of mis-tagged `$$$`.
@@ -254,6 +278,19 @@ Uses: alias lists for entity resolution; data on al-Kattānī's filing choices; 
 | `match_confidence` | code | `exact`, `probable`, `possible` |
 | `matched_by` | code | `manual`, `script`, `llm` |
 | `note` | string | |
+
+### 6.4 `text_blocks.csv`
+
+| Field | Type | Values / notes |
+|---|---|---|
+| `block_id` | string | `X0001`… |
+| `block_kind` | code | `preface`, `teacher_list`, `muqaddima`, `section_text`, `khatima` |
+| `heading_ar` | string | Nearest section heading |
+| `vol_start` … `line_end`, `word_count` | | As in `items.csv` |
+
+### 6.5 `teachers.csv`
+
+One row per entry of the list «تسمية بعض من رويت عنه» (1:58–67): `teacher_id`, `printed_number_raw`, `number_suffix`, `letter_group_ar`, `name_ar`, `number_issue`, position columns, `notes`. The numbers run to 167; number 4 is not printed (entry K004 has none) and there is a «37ب», so there are 168 entries. Being in this list is evidence for `person_kattani_relation = direct_teacher` (§8.4). The list is headed "some of" his teachers, so absence from it proves nothing.
 
 ---
 
@@ -447,7 +484,18 @@ A **route** is one complete chain from al-Kattānī to the target person (the ob
 
 Derived per item / object (§11.7): `n_routes`, `min_links`.
 
-**Out of scope for v0.1:** persons along routes. Table `route_links.csv` (route_id, position, person_id, mode) is reserved for a later layer.
+`route_links.csv` (since v0.2, D13a) — one row per teacher–student step. Roles are named as in the Ibn Ghāzī dataset, so that the two can be compared.
+
+| Field | Values / notes |
+|---|---|
+| `link_id`, `route_id`, `position` | `position` 1 is the step from al-Kattānī to his direct source |
+| `recipient_id` | the student (at position 1: al-Kattānī) |
+| `transmitter_id` | the teacher |
+| `mode` | as in `route_modes.csv`; `unknown` for bare «عن» |
+| `flag` | `abbreviated` (the text refers to a chain given elsewhere, «بأسانيدنا إليه»), `gap`, `parallel` (two teachers named together), `chain-ref`, `editorial`; empty otherwise |
+| `evidence_ar`, `char_start`, `char_end`, `provenance` | §9 |
+
+Coverage is in two tiers. **All** items get the direct source, the end person and `n_links`; the full chain is entered for the Stage 2 sample and for cases chosen in Stage 3.
 
 ### 8.3 `item_sources.csv`
 
@@ -533,6 +581,7 @@ Every row in the long tables carries:
 | سنة 1052 | `exact` | 1052 | 1052 |
 | نيف وأربعين وتسعمائة | `nayyif` | 941 | 949 |
 | بعد سنة 1100 | `after` | 1100 | null |
+| بعد الثلاثين وألف (no «سنة») | `after` | 1030 | null |
 | قبل سنة 1100 | `before` | null | 1100 |
 | في حدود / نحو / قرابة سنة 1100 | `circa` | 1100 | 1100 |
 | كان حيا سنة 1100 | `exact`, with `event = floruit` | 1100 | 1100 |
@@ -544,6 +593,8 @@ Rules:
 - **circa:** no interval is invented; the stated year is recorded as a point and the qualifier marks the uncertainty (D8).
 - **Within-century qualifiers** (early, mid, late) do not narrow the interval; the qualifier carries the information.
 - **Abbreviated years** (e.g. «ولد سنة 96» in Person #5 Ibn al-Qāḍī): complete them from context (the century of the person's other dates, teachers, or the surrounding entries), set `reconstructed = true`, and state the basis in `reconstruction_note`.
+- **Year phrases without «سنة»** («بعد المائتين», «بعد العشرين») occur and must be read as dates; complete the omitted century from context and set `reconstructed = true`. But «سنة 75 بعد المائتين وألف» is simply 1275 (`exact`).
+- **Full stop for the Arabic zero (٠):** `1.87` = 1087, `11.1` = 1101. A three-digit year followed by a full stop is checked only if it begins with 1 (four cases: 111, 121, 132, 132); all others are ordinary sentence ends. Set `reconstructed = true`.
 - **Typos** (e.g. «عام1.32» in Person #4 Aḥmad Bābā → 1032): keep `as_written_ar` unchanged, put the corrected year in `year_min`/`year_max`, and set `reconstructed = true`.
 - `floruit` is never coded as `death`.
 
@@ -631,7 +682,15 @@ Output: `derived_person_place.csv` (person_id, place, region, rule_step, rule_id
 | D10 | 2026-10-11 | Data, field names, codes, and this codebook are in English; Arabic is preserved in `_ar` fields; transliteration is IJMES. |
 | D11 | 2026-10-11 | Internal person IDs are project-local; reserved external schemes `ainet_id` and `ibn_ghazi_kg_id`; OpenITI URIs and Wikidata QIDs are recorded now. |
 | D12 | 2026-10-11 | Cross-reference headings are recorded in `references.csv` and resolved to target items and persons. |
-| D13 | 2026-10-11 | Persons along transmission routes are deferred to a later layer (`route_links.csv` reserved). |
+| D13 | 2026-10-11 | Persons along transmission routes are deferred to a later layer (`route_links.csv` reserved). **Replaced by D13a.** |
+| D13a | 2026-12-23 | Teacher–student links along the routes are in scope (`route_links.csv`, §8.2). *Decided by the researcher.* |
+| D14 | 2026-12-23 | Where notes and source text differ, the source text wins. *Decided by the researcher.* |
+| D15 | 2026-12-23 | Work proceeds human-on-the-loop; the researcher checks at least at the end of plan stages 1, 2 and 3. *Decided by the researcher.* |
+| D16 | 2026-12-23 | Models are assigned by task (supervision and judgement: Opus; search: Haiku; scripts: Sonnet) and recorded in `docs/ai_work_log.md`. *Decided by the researcher.* |
+| D17 | 2026-12-23 | Item boundaries are characters, not lines; boundary and reference decisions are kept in files keyed by raw line number. *Decided by AI (Opus 5.6).* |
+| D18 | 2026-12-23 | 7 untagged person entries and «299ب» become items; 19 references that had been absorbed into items or lost are added; 5 false references rejoin their items (§5.2). *Decided by AI (Opus 5.6), to be checked.* |
+| D19 | 2026-12-23 | `section` keeps two codes; text outside items is divided by `block_kind` (§6.4). *Decided by AI (Opus 5.6), to be checked.* |
+| D20 | 2026-12-23 | Added date rules: «بعد» without «سنة», and full stop for the Arabic zero (§10.1). *Decided by AI (Opus 5.6), to be checked.* |
 
 ---
 
@@ -640,8 +699,8 @@ Output: `derived_person_place.csv` (person_id, place, region, rule_step, rule_id
 1. **Century convention:** Check al-Kattānī's assignment of boundary years (e.g. d. 1000 vs. 1001) in his ḥāfiẓ lists; record any divergence from `R-CENT-1`.
 2. **Open intervals** (`after`, `before`) in century allocation: currently not allocated **[proposed]**.
 3. **Anchor date fallback** `R-DATE-1` **[proposed]**.
-4. **`section` codes:** confirm the actual structural divisions of the text in Stage 1.
-5. **Printed numbering:** determine whether the item numbers are the editor's (ʿAbbās) or al-Kattānī's.
+4. ~~**`section` codes**~~ — settled by D19.
+5. **Printed numbering:** determine whether the item numbers are the editor's (ʿAbbās) or al-Kattānī's. Still open (2026-12-23). No analysis may rest on the numbers being al-Kattānī's own.
 6. **Region and title-category codes:** finalize after the observed inventories from Stage 2.
 7. **ḥāfiẓ lists (`$$$$`):** decide whether they are coded as a separate person list (al-Kattānī's own canon of *ḥuffāẓ*) or only kept as items.
 8. **Ambiguous ح junctions:** develop reconstruction guidance after piloting on a sample.
@@ -655,9 +714,9 @@ Output: `derived_person_place.csv` (person_id, place, region, rule_step, rule_id
 
 ```json
 {
-  "schema_version": "0.1",
+  "schema_version": "0.2",
   "run_id": "run_2026xxxx_01",
-  "item_id": "I0283",
+  "item_id": "I0437",
   "segments": [
     {"seq": 1, "segment_type": "bio", "char_start": 0, "char_end": 0}
   ],
@@ -684,7 +743,7 @@ Persons and objects carry item-local references (`local_ref`). Global IDs (`P…
 
 ### 14.2 Run log (`data/interim/runs.csv`)
 
-`run_id`, `date`, `model`, `model_version`, `prompt_id`, `prompt_sha256`, `schema_version`, `codebook_version`, `item_ids`, `notes`.
+`run_id`, `date`, `model`, `model_version`, `effort`, `role` (reader, supervisor), `prompt_id`, `prompt_sha256`, `schema_version`, `codebook_version`, `item_ids`, `notes`.
 
 ### 14.3 Validation
 
@@ -716,5 +775,6 @@ Persons and objects carry item-local references (`local_ref`). Global IDs (`P…
 2. `references.csv`, with `target_item_id` resolved where possible.
 3. `boundary_issues.csv`: issue type, location, proposed action.
 4. `numbering_issues.csv`: duplicates, gaps, misprints in both series.
-5. `date_expression_counts.csv`: frequency of the date expressions in §10.1 across the text. This shows which date rules materially affect results.
-6. `data/raw/README.md`: source citation, OpenITI URI, retrieval date, SHA-256 checksum.
+5. `text_blocks.csv`, `teachers.csv` (since v0.2).
+6. `date_expression_counts.csv`: frequency of the date expressions in §10.1 across the text. This shows which date rules materially affect results.
+7. `data/raw/README.md`: source citation, OpenITI URI, retrieval date, SHA-256 checksum.
